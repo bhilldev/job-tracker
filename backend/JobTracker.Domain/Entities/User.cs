@@ -9,9 +9,7 @@ public class User
 
   public required string Email { get; set; }
 
-  public byte[] PasswordHash { get; set; } = Array.Empty<byte>();
-
-  public byte[] PasswordSalt { get; set; } = Array.Empty<byte>();
+  public string PasswordHash { get; set; } = string.Empty;
 
   public required string FirstName { get; set; }
 
