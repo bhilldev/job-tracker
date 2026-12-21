@@ -25,10 +25,18 @@ public class AuthService
         User user,
         string providedPassword)
     {
-        return _passwordHasher.VerifyHashedPassword(
-            user,
-            user.PasswordHash,
-            providedPassword);
+        try
+        {
+            return _passwordHasher.VerifyHashedPassword(
+                user,
+                user.PasswordHash,
+                providedPassword);
+        }
+        catch (FormatException)
+        {
+            // Older placeholder accounts may lack a hash in the Identity format.
+            return PasswordVerificationResult.Failed;
+        }
     }
 
     public async Task<AuthResponse?> RegisterAsync(RegisterRequest request)
@@ -51,6 +59,32 @@ public class AuthService
         user.PasswordHash = HashPassword(user, request.Password);
         _context.Users.Add(user);
         await _context.SaveChangesAsync();
+
+        return new AuthResponse
+        {
+            Id = user.Id,
+            Email = user.Email,
+            FirstName = user.FirstName,
+            LastName = user.LastName
+        };
+    }
+
+    public async Task<AuthResponse?> LoginAsync(LoginRequest request)
+    {
+        var user = await _context.Users.SingleOrDefaultAsync(
+            user => user.Email == request.Email);
+
+        if (user is null)
+        {
+            return null;
+        }
+
+        var result = VerifyPassword(user, request.Password);
+
+        if (result == PasswordVerificationResult.Failed)
+        {
+            return null;
+        }
 
         return new AuthResponse
         {
