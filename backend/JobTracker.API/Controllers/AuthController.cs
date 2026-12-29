@@ -1,6 +1,7 @@
 using JobTracker.Application.DTOs.Auth;
 using JobTracker.Application.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace JobTracker.API.Controllers;
 
@@ -39,5 +40,12 @@ public class AuthController : ControllerBase
         }
 
         return Ok(response);
+    }
+
+    [Authorize]
+    [HttpGet("test")]
+    public IActionResult TestAuth()
+    {
+        return Ok(new { message = "JWT authentication succeeded." });
     }
 }
