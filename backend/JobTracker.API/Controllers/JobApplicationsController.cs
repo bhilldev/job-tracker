@@ -48,11 +48,17 @@ public class JobApplicationsController : ControllerBase
         return Ok(applications);
     }
 
+    [Authorize]
     [HttpGet("{id:int}")]
     public async Task<ActionResult<JobApplicationResponse>> GetJobApplicationById(int id)
     {
         // Temporary development user until authentication supplies the user ID.
-        var userId = 1;
+        var userIdClaim = User.FindFirst("app_user_id")?.Value;
+        if (!int.TryParse(userIdClaim, out var userId) || userId <= 0)
+        {
+            return Unauthorized();
+        }
+
         var result = await _service.GetByIdAsync(id, userId);
 
         if (result == null)
