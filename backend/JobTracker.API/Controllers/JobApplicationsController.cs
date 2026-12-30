@@ -1,11 +1,12 @@
 using JobTracker.Application.DTOs.JobApplications;
 using JobTracker.Application.Services;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 
 namespace JobTracker.API.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public class JobApplicationsController : ControllerBase
 {
@@ -24,8 +25,11 @@ public class JobApplicationsController : ControllerBase
     public async Task<ActionResult<JobApplicationResponse>> CreateJobApplication(
             CreateJobApplicationRequest request)
     {
-        // Temporary development user until authentication supplies the user ID.
-        var userId = 1;
+        if (!TryGetAuthenticatedUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
         var result = await _service.CreateAsync(userId, request);
 
         return CreatedAtAction(
@@ -33,28 +37,24 @@ public class JobApplicationsController : ControllerBase
                 new { id = result.Id },
                 result);
     }
-    [Authorize] 
+
     [HttpGet]
     public async Task<ActionResult<List<JobApplicationResponse>>> GetJobApplications()
     {
-        // Temporary development user until authentication supplies the user ID.
-        var userIdClaim = User.FindFirst("app_user_id")?.Value;
-        if (!int.TryParse(userIdClaim, out var userId) || userId <= 0)
+        if (!TryGetAuthenticatedUserId(out var userId))
         {
             return Unauthorized();
         }
+
         var applications = await _service.GetAllAsync(userId);
 
         return Ok(applications);
     }
 
-    [Authorize]
     [HttpGet("{id:int}")]
     public async Task<ActionResult<JobApplicationResponse>> GetJobApplicationById(int id)
     {
-        // Temporary development user until authentication supplies the user ID.
-        var userIdClaim = User.FindFirst("app_user_id")?.Value;
-        if (!int.TryParse(userIdClaim, out var userId) || userId <= 0)
+        if (!TryGetAuthenticatedUserId(out var userId))
         {
             return Unauthorized();
         }
@@ -76,8 +76,10 @@ public class JobApplicationsController : ControllerBase
             int id,
             UpdateJobApplicationRequest request)
     {
-        // Temporary development user; match the IDs used by create and delete.
-        var userId = 1;
+        if (!TryGetAuthenticatedUserId(out var userId))
+        {
+            return Unauthorized();
+        }
 
         var result = await _service.UpdateAsync(id, userId, request);
 
@@ -92,8 +94,10 @@ public class JobApplicationsController : ControllerBase
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DeleteJobApplication(int id)
     {
-        // Temporary development user; match the ID used when creating.
-        var userId = 1;
+        if (!TryGetAuthenticatedUserId(out var userId))
+        {
+            return Unauthorized();
+        }
 
         var deleted = await _service.DeleteAsync(id, userId);
 
@@ -103,5 +107,11 @@ public class JobApplicationsController : ControllerBase
         }
 
         return NoContent();
+    }
+
+    private bool TryGetAuthenticatedUserId(out int userId)
+    {
+        var userIdClaim = User.FindFirst("app_user_id")?.Value;
+        return int.TryParse(userIdClaim, out userId) && userId > 0;
     }
 }
